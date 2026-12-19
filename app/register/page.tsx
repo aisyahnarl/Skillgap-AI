@@ -53,8 +53,8 @@ export default function RegisterPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          name: form.name,
-          email: form.email.toLowerCase(),
+          name: form.name.trim(),
+          email: form.email.trim().toLowerCase(),
           password: form.password,
           role: form.role,
           jenjang: form.jenjang,
@@ -72,8 +72,8 @@ export default function RegisterPage() {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            name: form.name,
-            email: form.email.toLowerCase(),
+            name: form.name.trim(),
+            email: form.email.trim().toLowerCase(),
             password: form.password,
             role: form.role,
             jenjang: form.jenjang,
@@ -92,8 +92,8 @@ export default function RegisterPage() {
 
       // Sinkronkan juga ke penyimpanan lokal sesi
       authService.createUser({
-        name: form.name,
-        email: form.email.toLowerCase(),
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
         password: form.password,
         role: form.role,
         jenjang: form.jenjang,

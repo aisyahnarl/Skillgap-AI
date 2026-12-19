@@ -35,12 +35,14 @@ export default function LoginPage() {
     setError('');
     setMessage('');
 
+    const normalizedEmail = form.email.trim().toLowerCase();
+
     try {
       // 1. Coba login ke API Next.js Route Handler (/api/login) yang menerbitkan Signed JWT
       let res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: form.email, password: form.password }),
+        body: JSON.stringify({ email: normalizedEmail, password: form.password }),
       });
 
       // 2. Jika 404 atau gagal, coba ke backend FastAPI port 8000
@@ -49,7 +51,7 @@ export default function LoginPage() {
         res = await fetch(`${apiUrl}/api/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: form.email, password: form.password }),
+          body: JSON.stringify({ email: normalizedEmail, password: form.password }),
         });
       }
 
@@ -57,7 +59,7 @@ export default function LoginPage() {
 
       if (!res.ok) {
         // Cek fallback ke local authService jika akun dibuat secara offline/demo
-        const localUser = authService.login(form.email, form.password);
+        const localUser = authService.login(normalizedEmail, form.password);
         if (localUser) {
           const role = localUser.role || 'Mahasiswa';
           const clientToken = await signJWT({
@@ -102,7 +104,7 @@ export default function LoginPage() {
 
     } catch {
       // Fallback otomatis saat server FastAPI offline (misal pada demo Vercel)
-      const localUser = authService.login(form.email, form.password);
+      const localUser = authService.login(normalizedEmail, form.password);
       if (localUser) {
         const role = localUser.role || 'Mahasiswa';
         try {

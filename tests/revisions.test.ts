@@ -394,12 +394,27 @@ describe('Item 4: LLM Service & Header Authentication', () => {
 describe('Item 6: Database Storage & API Endpoints Integration', () => {
   it('manages database pool and safe query fallback across all configurations', async () => {
     const oldUrl = process.env.DATABASE_URL;
+    const oldPostgresUrl = process.env.POSTGRES_URL;
     try {
       // 1. null on invalid / placeholder url
       process.env.DATABASE_URL = 'postgresql://username:password@localhost:5432/db';
+      delete process.env.POSTGRES_URL;
       dbModule.setDbPool(null);
       expect(dbModule.getDbPool()).toBeNull();
+      expect(await dbModule.ensureUsersTable()).toBe(false);
       expect(await dbModule.query('SELECT 1')).toBeNull();
+
+      // 1b. fallback to POSTGRES_URL (Vercel / Neon Marketplace)
+      delete process.env.DATABASE_URL;
+      process.env.POSTGRES_URL = 'postgresql://app:pass@db.vercel-storage.com/neondb?sslmode=require';
+      dbModule.setDbPool(null);
+      expect(dbModule.getDbConnectionString()).toContain('vercel-storage.com');
+
+      // 1c. localhost with sslmode=disable
+      process.env.DATABASE_URL = 'postgresql://app:pass@localhost:5432/localdb?sslmode=disable';
+      delete process.env.POSTGRES_URL;
+      dbModule.setDbPool(null);
+      expect(dbModule.getDbPool()).not.toBeNull();
 
       // 2. valid connection string with neon.tech (triggers ssl branch)
       process.env.DATABASE_URL = 'postgresql://app:pass@ep-test.neon.tech/neondb';
@@ -411,15 +426,24 @@ describe('Item 6: Database Storage & API Endpoints Integration', () => {
       pool?.emit('error', new Error('Mock pool connection drop'));
       expect(dbModule.isDbConnected()).toBe(false);
 
-      // Mock pool.query success
+      // Mock pool.query success & ensureUsersTable auto-init
       if (pool) {
-        vi.spyOn(pool, 'query').mockResolvedValueOnce({ rows: [{ num: 42 }], rowCount: 1 } as any);
+        const querySpy = vi.spyOn(pool, 'query');
+        querySpy.mockRejectedValueOnce(new Error('Init timeout'));
+        expect(await dbModule.ensureUsersTable()).toBe(false);
+
+        querySpy.mockResolvedValueOnce({ rows: [], rowCount: 0 } as any);
+        expect(await dbModule.ensureUsersTable()).toBe(true);
+        // Cached second call returns true without querying again
+        expect(await dbModule.ensureUsersTable()).toBe(true);
+
+        querySpy.mockResolvedValueOnce({ rows: [{ num: 42 }], rowCount: 1 } as any);
         const qRes = await dbModule.query('SELECT 42');
         expect(qRes?.rows[0].num).toBe(42);
         expect(dbModule.isDbConnected()).toBe(true);
 
         // Mock pool.query error fallback
-        vi.spyOn(pool, 'query').mockRejectedValueOnce(new Error('Query timeout'));
+        querySpy.mockRejectedValueOnce(new Error('Query timeout'));
         const errRes = await dbModule.query('SELECT 99');
         expect(errRes).toBeNull();
         expect(dbModule.isDbConnected()).toBe(false);
@@ -429,6 +453,11 @@ describe('Item 6: Database Storage & API Endpoints Integration', () => {
         process.env.DATABASE_URL = oldUrl;
       } else {
         delete process.env.DATABASE_URL;
+      }
+      if (oldPostgresUrl) {
+        process.env.POSTGRES_URL = oldPostgresUrl;
+      } else {
+        delete process.env.POSTGRES_URL;
       }
       dbModule.setDbPool(null);
     }

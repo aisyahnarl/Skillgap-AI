@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
-import { query } from '../../lib/db';
+import { ensureUsersTable, query } from '../../lib/db';
 import { signJWT } from '../../lib/jwt';
 import { authService, type UserProfile, type UserRole } from '../../services/auth-service';
 
 const registerSchema = z.object({
-  name: z.string().min(2, 'Nama minimal 2 karakter'),
-  email: z.string().email('Format email tidak valid'),
+  name: z.string().trim().min(2, 'Nama minimal 2 karakter'),
+  email: z.string().trim().email('Format email tidak valid'),
   password: z.string().min(8, 'Password minimal 8 karakter'),
   role: z.enum(['Admin', 'Mahasiswa', 'Pelajar', 'Dosen', 'Guru BK']),
   jenjang: z.string().min(1),
@@ -28,9 +28,13 @@ export async function POST(request: Request) {
     }
 
     const { name, email, password, role, jenjang, birthDate, age, parentalConsent } = parsed.data;
+    const normalizedEmail = email.trim().toLowerCase();
+    const safeBirthDate = birthDate && /^\d{4}-\d{2}-\d{2}$/.test(birthDate.trim()) ? birthDate.trim() : null;
+    const safeAge = typeof age === 'number' && Number.isFinite(age) ? Math.trunc(age) : null;
 
-    // 1. Cek duplikasi email di PostgreSQL
-    const checkResult = await query('SELECT id FROM users WHERE email = $1', [email.toLowerCase()]);
+    // 1. Pastikan tabel users tersedia & cek duplikasi email di PostgreSQL
+    await ensureUsersTable();
+    const checkResult = await query('SELECT id FROM users WHERE LOWER(email) = $1', [normalizedEmail]);
     if (checkResult && checkResult.rows.length > 0) {
       return NextResponse.json({ success: false, message: 'Email sudah terdaftar di sistem' }, { status: 400 });
     }
@@ -41,11 +45,11 @@ export async function POST(request: Request) {
 
     let createdUser: UserProfile & { id?: number | string } = {
       name,
-      email: email.toLowerCase(),
+      email: normalizedEmail,
       role: role as UserRole,
       jenjang,
-      birthDate: birthDate ?? undefined,
-      age: age ?? undefined,
+      birthDate: safeBirthDate ?? undefined,
+      age: safeAge ?? undefined,
       parentalConsent,
     };
 
@@ -56,17 +60,18 @@ export async function POST(request: Request) {
        RETURNING id, name, email, role, jenjang`,
       [
         name,
-        email.toLowerCase(),
+        normalizedEmail,
         hashedPassword,
         role,
         jenjang,
-        birthDate || null,
-        age || null,
+        safeBirthDate,
+        safeAge,
         parentalConsent || false,
       ]
     );
 
-    if (insertResult && insertResult.rows.length > 0) {
+    const persistedToDb = Boolean(insertResult && insertResult.rows.length > 0);
+    if (persistedToDb && insertResult) {
       createdUser.id = insertResult.rows[0].id;
     } else {
       // Fallback ke penyimpanan memori lokal
@@ -89,6 +94,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       success: true,
       message: 'Registrasi berhasil',
+      persistedToDb,
       token,
       user: {
         id: createdUser.id,

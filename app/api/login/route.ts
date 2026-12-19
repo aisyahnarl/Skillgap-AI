@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
-import { query } from '../../lib/db';
+import { ensureUsersTable, query } from '../../lib/db';
 import { signJWT } from '../../lib/jwt';
 import { authService, type UserProfile } from '../../services/auth-service';
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   password: z.string().min(1),
 });
 
@@ -19,17 +19,21 @@ export async function POST(request: Request) {
     }
 
     const { email, password } = parsed.data;
+    const normalizedEmail = email.trim().toLowerCase();
     let authenticatedUser: UserProfile & { id?: number | string } | null = null;
 
-    // 1. Coba verifikasi via basis data PostgreSQL
+    // 1. Pastikan tabel users siap lalu verifikasi via basis data PostgreSQL
+    await ensureUsersTable();
     const dbResult = await query(
-      'SELECT id, name, email, password, role, jenjang FROM users WHERE email = $1',
-      [email.toLowerCase()]
+      'SELECT id, name, email, password, role, jenjang FROM users WHERE LOWER(email) = $1',
+      [normalizedEmail]
     );
 
     if (dbResult && dbResult.rows.length > 0) {
       const row = dbResult.rows[0];
-      const match = await bcrypt.compare(password, row.password);
+      const match = typeof row.password === 'string' && row.password.length > 0
+        ? await bcrypt.compare(password, row.password)
+        : false;
       if (match) {
         authenticatedUser = {
           id: row.id,
@@ -43,7 +47,7 @@ export async function POST(request: Request) {
 
     // 2. Fallback ke authService jika DB offline atau belum dimigrasikan
     if (!authenticatedUser) {
-      const localUser = authService.login(email, password);
+      const localUser = authService.login(normalizedEmail, password);
       if (localUser) {
         authenticatedUser = localUser;
       }
