@@ -87,7 +87,8 @@ export default function RegisterPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.detail || data.error || data.message || 'Pendaftaran gagal.');
+        setError(data.detail || data.error || data.message || 'Pendaftaran gagal.');
+        return;
       }
 
       // Sinkronkan juga ke penyimpanan lokal sesi
@@ -101,20 +102,9 @@ export default function RegisterPage() {
 
       // Jika berhasil, arahkan pengguna ke halaman login
       router.push('/login?registered=1');
-    } catch (err: any) {
-      // Fallback mulus jika server backend offline saat pengujian/demo
-      if (err.message && !err.message.includes('fetch') && !err.message.includes('server')) {
-        setError(err.message);
-        return;
-      }
-      authService.createUser({
-        name: form.name,
-        email: form.email.toLowerCase(),
-        password: form.password,
-        role: form.role,
-        jenjang: form.jenjang,
-      });
-      router.push('/login?registered=1');
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : 'Gagal terhubung ke server pendaftaran.';
+      setError(errorMsg);
     } finally {
       setIsLoading(false);
     }

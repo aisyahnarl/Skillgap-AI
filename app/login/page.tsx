@@ -58,17 +58,45 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        // Cek fallback ke local authService jika akun dibuat secara offline/demo
+        // Cek fallback ke local authService jika akun lama dibuat sebelum database cloud aktif
         const localUser = authService.login(normalizedEmail, form.password);
         if (localUser) {
           const role = localUser.role || 'Mahasiswa';
-          const clientToken = await signJWT({
-            name: localUser.name,
-            email: localUser.email,
-            role: localUser.role,
-            jenjang: localUser.jenjang,
-          });
-          authService.setSession(localUser, clientToken);
+          let sessionToken: string | undefined;
+
+          // Auto-migrasi akun lokal lama ke database PostgreSQL cloud agar langsung bisa login dari perangkat lain
+          try {
+            const syncRes = await fetch('/api/register', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: localUser.name?.trim().length >= 2 ? localUser.name.trim() : 'Pengguna SkillGap',
+                email: normalizedEmail,
+                password: form.password,
+                role,
+                jenjang: localUser.jenjang || role,
+              }),
+            });
+            if (syncRes.ok) {
+              const syncData = await syncRes.json();
+              if (syncData?.token) {
+                sessionToken = syncData.token;
+              }
+            }
+          } catch {
+            // Tetap lanjutkan dengan token klien jika sedang offline
+          }
+
+          if (!sessionToken) {
+            sessionToken = await signJWT({
+              name: localUser.name,
+              email: localUser.email,
+              role: localUser.role,
+              jenjang: localUser.jenjang,
+            });
+          }
+
+          authService.setSession(localUser, sessionToken);
           setMessage(`Login berhasil sebagai ${role}. Mengarahkan ke workspace...`);
           setTimeout(() => {
             if (role === 'Admin') router.push('/admin');
