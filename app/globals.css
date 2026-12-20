@@ -7,8 +7,6 @@
   --animate-sg-shimmer: sg-shimmer 4s linear infinite;
   --animate-sg-float: sg-float 6s ease-in-out infinite;
   --animate-sg-pulse-dot: sg-pulse-dot 2s ease-in-out infinite;
-  --animate-sg-splash-in: sg-splash-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-sg-splash-bar: sg-splash-bar 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 @keyframes sg-fade-up {
@@ -59,26 +57,6 @@
   50% {
     opacity: 0.45;
     transform: scale(1.25);
-  }
-}
-
-@keyframes sg-splash-in {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes sg-splash-bar {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
   }
 }
 
@@ -236,10 +214,6 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  .sg-splash-overlay {
-    display: none !important;
   }
 
   *,
