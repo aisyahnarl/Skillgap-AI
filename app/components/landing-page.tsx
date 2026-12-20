@@ -357,36 +357,87 @@ export default function LandingPage() {
         )}
       </header>
 
-      {/* 2. HERO */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:px-8 lg:pt-16">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.06fr_0.94fr]">
-          <div>
-            <span className="inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.22em] text-indigo-700">
+      {/* 2. HERO (Centered + Interactive Workspace Background) */}
+      <section className="relative overflow-hidden border-b border-slate-200/70 bg-[radial-gradient(circle_at_top,_#eef2ff_0%,_#f0f9ff_45%,_#f8fafc_100%)]">
+        {/* Subtle workspace dot grid */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] opacity-50"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-indigo-200/50 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 bottom-8 h-72 w-72 rounded-full bg-sky-200/60 blur-3xl"
+        />
+
+        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 lg:px-8 lg:pb-24 lg:pt-20">
+          {/* Floating Interactive Cards on Desktop (Left & Right) */}
+          <div className="pointer-events-none absolute inset-0 hidden lg:block">
+            {HERO_NODES.map((node, idx) => {
+              const isSelected = node.id === activeNodeId;
+              const posClasses = [
+                'left-4 top-10 -rotate-3',
+                'right-4 top-10 rotate-3',
+                'left-8 bottom-12 rotate-2',
+                'right-8 bottom-12 -rotate-2',
+              ][idx];
+
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  onClick={() => setActiveNodeId(node.id)}
+                  onMouseEnter={() => setActiveNodeId(node.id)}
+                  className={`pointer-events-auto absolute ${posClasses} w-56 rounded-2xl border p-4 text-left shadow-soft transition-all duration-200 hover:scale-105 hover:rotate-0 ${
+                    isSelected
+                      ? 'border-indigo-400 bg-white ring-2 ring-indigo-500/20'
+                      : 'border-slate-200/90 bg-white/90 backdrop-blur-md hover:border-indigo-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">
+                      {node.badge}
+                    </span>
+                    <span className="text-[11px] font-bold text-sky-600">{node.metric}</span>
+                  </div>
+                  <p className="mt-2 text-sm font-black text-slate-900">{node.label}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-500">{node.description}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Centered Hero Content */}
+          <div className="relative z-10 mx-auto max-w-2xl text-center">
+            <span className="inline-flex rounded-full border border-indigo-200 bg-white/90 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.22em] text-indigo-700 shadow-2xs">
               Panduan Karier AI
             </span>
-            <h1 className="mt-5 max-w-xl text-4xl font-black leading-[1.08] tracking-[-0.04em] text-slate-900 sm:text-5xl lg:text-6xl">
+            <h1 className="mt-5 text-4xl font-black leading-[1.08] tracking-[-0.04em] text-slate-900 sm:text-5xl lg:text-6xl">
               Petakan Skill, Raih Karier Impian dengan AI.
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-7 text-slate-600 sm:text-lg">
+            <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
               Ukur kesiapan kompetensi, temukan kesenjangan skill, dan susun roadmap belajar personal dalam hitungan menit.
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3.5">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
               <Link
                 href="/register"
-                className="rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 px-6 py-3.5 text-sm font-bold text-white shadow-soft transition duration-150 hover:brightness-105 active:scale-[0.98]"
+                className="rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 px-7 py-3.5 text-sm font-bold text-white shadow-soft transition duration-150 hover:brightness-105 active:scale-[0.98]"
               >
                 Mulai sekarang
               </Link>
               <Link
                 href="/assessment"
-                className="rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 transition duration-150 hover:border-indigo-200 hover:text-indigo-600 active:scale-[0.98]"
+                className="rounded-full border border-slate-200 bg-white px-7 py-3.5 text-sm font-bold text-slate-700 transition duration-150 hover:border-indigo-200 hover:text-indigo-600 active:scale-[0.98]"
               >
                 Coba assessment
               </Link>
             </div>
 
-            <div className="mt-7 flex flex-wrap gap-2">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
               {['Mahasiswa', 'Pelajar', 'Dosen', 'Guru BK'].map((role) => (
                 <span
                   key={role}
@@ -397,136 +448,36 @@ export default function LandingPage() {
                 </span>
               ))}
             </div>
-          </div>
 
-          {/* Ilustrasi Ekosistem Interaktif SkillGap.AI */}
-          <div className="relative">
-            <div className="absolute -left-8 top-6 h-40 w-40 rounded-full bg-indigo-200/60 blur-3xl" aria-hidden="true" />
-            <div className="absolute -right-6 bottom-6 h-44 w-44 rounded-full bg-sky-200/70 blur-3xl" aria-hidden="true" />
-
-            <div className="relative rounded-[32px] border border-slate-200 bg-white p-5 shadow-soft sm:p-6">
-              <div className="relative overflow-hidden rounded-[24px] border border-slate-100 bg-[radial-gradient(circle_at_center,_#eef2ff_0%,_#f8fafc_70%)] p-4">
-                <svg
-                  viewBox="0 0 420 310"
-                  className="h-auto w-full"
-                  role="img"
-                  aria-label="Ilustrasi interaktif sistem pemetaan kompetensi SkillGap.AI"
-                >
-                  <defs>
-                    <linearGradient id="hubGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#4f46e5" />
-                      <stop offset="100%" stopColor="#0ea5e9" />
-                    </linearGradient>
-                  </defs>
-
-                  <circle cx="210" cy="155" r="96" fill="none" stroke="#c7d2fe" strokeDasharray="5 5" strokeWidth="1.5" />
-                  <circle cx="210" cy="155" r="134" fill="none" stroke="#e2e8f0" strokeWidth="1" />
-
-                  {HERO_NODES.map((node) => {
-                    const isSelected = node.id === activeNodeId;
-                    return (
-                      <line
-                        key={`line-${node.id}`}
-                        x1="210"
-                        y1="155"
-                        x2={node.cx}
-                        y2={node.cy}
-                        stroke={isSelected ? '#4f46e5' : '#cbd5e1'}
-                        strokeWidth={isSelected ? 3 : 1.5}
-                        strokeDasharray={isSelected ? undefined : '4 4'}
-                        className="transition-all duration-200"
-                      />
-                    );
-                  })}
-
-                  <g>
-                    <circle cx="210" cy="155" r="40" fill="url(#hubGrad)" />
-                    <text
-                      x="210"
-                      y="153"
-                      textAnchor="middle"
-                      fill="#ffffff"
-                      fontSize="24"
-                      fontWeight="900"
+            {/* Interactive Module Selector & Preview Bar */}
+            <div className="mx-auto mt-8 max-w-xl rounded-2xl border border-indigo-100 bg-white/90 p-4 text-left shadow-soft backdrop-blur-md">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 border-b border-slate-100 pb-3 lg:hidden">
+                {HERO_NODES.map((node) => {
+                  const selected = node.id === activeNodeId;
+                  return (
+                    <button
+                      key={`mob-${node.id}`}
+                      type="button"
+                      onClick={() => setActiveNodeId(node.id)}
+                      className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                        selected
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600'
+                      }`}
                     >
-                      S
-                    </text>
-                    <text
-                      x="210"
-                      y="171"
-                      textAnchor="middle"
-                      fill="#e0e7ff"
-                      fontSize="9"
-                      fontWeight="700"
-                    >
-                      AI ENGINE
-                    </text>
-                  </g>
-
-                  {HERO_NODES.map((node) => {
-                    const isSelected = node.id === activeNodeId;
-                    return (
-                      <g
-                        key={node.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={node.label}
-                        onClick={() => setActiveNodeId(node.id)}
-                        onMouseEnter={() => setActiveNodeId(node.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setActiveNodeId(node.id);
-                          }
-                        }}
-                        className="cursor-pointer outline-none"
-                      >
-                        <rect
-                          x={node.cx - 64}
-                          y={node.cy - 26}
-                          width="128"
-                          height="52"
-                          rx="16"
-                          fill={isSelected ? '#4f46e5' : '#ffffff'}
-                          stroke={isSelected ? '#4338ca' : '#e2e8f0'}
-                          strokeWidth="1.5"
-                          className="transition-all duration-200"
-                        />
-                        <text
-                          x={node.cx}
-                          y={node.cy - 3}
-                          textAnchor="middle"
-                          fill={isSelected ? '#ffffff' : '#0f172a'}
-                          fontSize="11.5"
-                          fontWeight="800"
-                        >
-                          {node.label}
-                        </text>
-                        <text
-                          x={node.cx}
-                          y={node.cy + 14}
-                          textAnchor="middle"
-                          fill={isSelected ? '#e0e7ff' : '#64748b'}
-                          fontSize="9.5"
-                          fontWeight="600"
-                        >
-                          {node.metric}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
+                      {node.label}
+                    </button>
+                  );
+                })}
               </div>
-
-              <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+              <div className="flex items-center justify-between gap-4 pt-2 lg:pt-0">
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                    {activeNode.badge}
+                    {activeNode.badge} • {activeNode.label}
                   </p>
-                  <p className="mt-0.5 text-sm font-black text-slate-900">{activeNode.label}</p>
-                  <p className="mt-0.5 text-xs text-slate-600">{activeNode.description}</p>
+                  <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">{activeNode.description}</p>
                 </div>
-                <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-indigo-700 shadow-2xs">
+                <span className="shrink-0 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
                   {activeNode.metric}
                 </span>
               </div>
