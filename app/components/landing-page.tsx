@@ -1,7 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Reveal from './reveal';
+
+const HERO_WORDS = ['Petakan', 'Skill,', 'Raih', 'Karier', 'Impian', 'dengan', 'AI.'] as const;
+const HERO_ROLES = ['Mahasiswa', 'Pelajar', 'Dosen', 'Guru BK'] as const;
+const FLOAT_TIMINGS = [
+  { duration: '5.4s', delay: '0s' },
+  { duration: '6.6s', delay: '0.6s' },
+  { duration: '7.2s', delay: '1.1s' },
+  { duration: '6.0s', delay: '0.3s' },
+] as const;
 
 const HERO_NODES = [
   {
@@ -168,59 +178,11 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-function RevealOnScroll({
-  children,
-  className = '',
-  delayMs = 0,
-}: {
-  children: ReactNode;
-  className?: string;
-  delayMs?: number;
-}) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
-  const reducedMotion = usePrefersReducedMotion();
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setVisible(true);
-      return;
-    }
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.14 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [reducedMotion]);
-
-  return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: reducedMotion ? '0ms' : `${delayMs}ms` }}
-      className={`transition-all duration-200 ease-out ${
-        visible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
-      } ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
 export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeNodeId, setActiveNodeId] = useState<(typeof HERO_NODES)[number]['id']>('skill');
+  const [activeRoleIndex, setActiveRoleIndex] = useState(0);
   const [flowStep, setFlowStep] = useState(0);
   const [activeTab, setActiveTab] = useState(ROADMAP_TABS[0]!);
 
@@ -235,6 +197,37 @@ export default function LandingPage() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const startLoop = () => {
+      if (intervalId !== null || document.hidden) return;
+      intervalId = setInterval(() => {
+        setActiveRoleIndex((prev) => (prev + 1) % HERO_ROLES.length);
+      }, 1800);
+    };
+
+    const stopLoop = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+
+    startLoop();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      stopLoop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [reducedMotion]);
 
   useEffect(() => {
     const el = flowRef.current;
@@ -385,68 +378,118 @@ export default function LandingPage() {
                 'right-8 bottom-12 -rotate-2',
               ][idx];
 
+              const timing = FLOAT_TIMINGS[idx] ?? FLOAT_TIMINGS[0];
+
               return (
-                <button
+                <div
                   key={node.id}
-                  type="button"
-                  onClick={() => setActiveNodeId(node.id)}
-                  onMouseEnter={() => setActiveNodeId(node.id)}
-                  className={`pointer-events-auto absolute ${posClasses} w-56 rounded-2xl border p-4 text-left shadow-soft transition-all duration-200 hover:scale-105 hover:rotate-0 ${
-                    isSelected
-                      ? 'border-indigo-400 bg-white ring-2 ring-indigo-500/20'
-                      : 'border-slate-200/90 bg-white/90 backdrop-blur-md hover:border-indigo-300'
-                  }`}
+                  style={{
+                    animationDuration: timing.duration,
+                    animationDelay: timing.delay,
+                  }}
+                  className={`animate-sg-float pointer-events-auto absolute ${posClasses}`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">
-                      {node.badge}
-                    </span>
-                    <span className="text-[11px] font-bold text-sky-600">{node.metric}</span>
-                  </div>
-                  <p className="mt-2 text-sm font-black text-slate-900">{node.label}</p>
-                  <p className="mt-1 line-clamp-2 text-xs text-slate-500">{node.description}</p>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveNodeId(node.id)}
+                    onMouseEnter={() => setActiveNodeId(node.id)}
+                    className={`w-56 rounded-2xl border p-4 text-left shadow-soft transition-all duration-200 hover:-translate-y-1 hover:scale-105 hover:rotate-0 hover:shadow-xl ${
+                      isSelected
+                        ? 'border-indigo-400 bg-white ring-2 ring-indigo-500/20'
+                        : 'border-slate-200/90 bg-white/90 backdrop-blur-md hover:border-indigo-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">
+                        {node.badge}
+                      </span>
+                      <span className="text-[11px] font-bold text-sky-600">{node.metric}</span>
+                    </div>
+                    <p className="mt-2 text-sm font-black text-slate-900">{node.label}</p>
+                    <p className="mt-1 line-clamp-2 text-xs text-slate-500">{node.description}</p>
+                  </button>
+                </div>
               );
             })}
           </div>
 
           {/* Centered Hero Content */}
           <div className="relative z-10 mx-auto max-w-2xl text-center">
-            <span className="inline-flex rounded-full border border-indigo-200 bg-white/90 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.22em] text-indigo-700 shadow-2xs">
+            <span
+              style={{ animationDelay: '460ms' }}
+              className="animate-sg-fade-up inline-flex rounded-full border border-indigo-200 bg-white/90 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.22em] text-indigo-700 shadow-2xs"
+            >
               Panduan Karier AI
             </span>
-            <h1 className="mt-5 text-4xl font-black leading-[1.08] tracking-[-0.04em] text-slate-900 sm:text-5xl lg:text-6xl">
-              Petakan Skill, Raih Karier Impian dengan AI.
+            <h1
+              aria-label="Petakan Skill, Raih Karier Impian dengan AI."
+              className="mt-5 text-4xl font-black leading-[1.08] tracking-[-0.04em] text-slate-900 sm:text-5xl lg:text-6xl"
+            >
+              {HERO_WORDS.map((word, index) => {
+                const isAi = word === 'AI.';
+                return (
+                  <span
+                    key={word}
+                    aria-hidden="true"
+                    style={{ animationDelay: `${index * 65}ms` }}
+                    className={`animate-sg-word-in inline-block ${
+                      index < HERO_WORDS.length - 1 ? 'mr-[0.24em]' : ''
+                    } ${
+                      isAi
+                        ? 'bg-gradient-to-r from-indigo-600 via-sky-500 to-indigo-600 bg-[length:200%_auto] bg-clip-text text-transparent animate-sg-shimmer'
+                        : ''
+                    }`}
+                  >
+                    {word}
+                  </span>
+                );
+              })}
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+            <p
+              style={{ animationDelay: '520ms' }}
+              className="animate-sg-fade-up mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg"
+            >
               Ukur kesiapan kompetensi, temukan kesenjangan skill, dan susun roadmap belajar personal dalam hitungan menit.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+            <div
+              style={{ animationDelay: '600ms' }}
+              className="animate-sg-fade-up mt-8 flex flex-wrap items-center justify-center gap-3.5"
+            >
               <Link
                 href="/register"
-                className="rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 px-7 py-3.5 text-sm font-bold text-white shadow-soft transition duration-150 hover:brightness-105 active:scale-[0.98]"
+                className="rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 px-7 py-3.5 text-sm font-bold text-white shadow-soft transition duration-150 hover:-translate-y-0.5 hover:shadow-lg hover:brightness-105 active:scale-[0.98]"
               >
                 Mulai sekarang
               </Link>
               <Link
                 href="/assessment"
-                className="rounded-full border border-slate-200 bg-white px-7 py-3.5 text-sm font-bold text-slate-700 transition duration-150 hover:border-indigo-200 hover:text-indigo-600 active:scale-[0.98]"
+                className="rounded-full border border-slate-200 bg-white px-7 py-3.5 text-sm font-bold text-slate-700 transition duration-150 hover:-translate-y-0.5 hover:border-indigo-200 hover:text-indigo-600 hover:shadow-md active:scale-[0.98]"
               >
                 Coba assessment
               </Link>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-              {['Mahasiswa', 'Pelajar', 'Dosen', 'Guru BK'].map((role) => (
-                <span
-                  key={role}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700"
-                >
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  {role}
-                </span>
-              ))}
+            <div
+              style={{ animationDelay: '680ms' }}
+              className="animate-sg-fade-up mt-6 flex flex-wrap items-center justify-center gap-2"
+            >
+              {HERO_ROLES.map((role, index) => {
+                const isRoleActive = !reducedMotion && activeRoleIndex === index;
+                return (
+                  <span
+                    key={role}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-300 ${
+                      isRoleActive
+                        ? 'border-indigo-300 bg-indigo-50 text-indigo-700 shadow-2xs'
+                        : 'border-slate-200 bg-white/90 text-slate-700'
+                    }`}
+                  >
+                    <span className="animate-sg-pulse-dot h-2 w-2 rounded-full bg-emerald-500" />
+                    {role}
+                  </span>
+                );
+              })}
             </div>
 
             {/* Interactive Module Selector & Preview Bar */}
@@ -488,18 +531,18 @@ export default function LandingPage() {
 
       {/* 3. FITUR (Grid 3x2) */}
       <section id="fitur" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <RevealOnScroll className="mb-12 text-center">
+        <Reveal className="mb-12 text-center">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-indigo-600">
             Fitur Utama
           </p>
           <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
             Pemetaan Kompetensi dalam Satu Platform
           </h2>
-        </RevealOnScroll>
+        </Reveal>
 
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {FEATURES.map((feature, idx) => (
-            <RevealOnScroll key={feature.title} delayMs={idx * 50}>
+            <Reveal key={feature.title} delayMs={idx * 50}>
               <article className="group h-full rounded-[28px] border border-slate-200 bg-white p-6 shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl">
                 <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
                   {feature.icon}
@@ -507,7 +550,7 @@ export default function LandingPage() {
                 <h3 className="text-lg font-black text-slate-900">{feature.title}</h3>
                 <p className="mt-2 text-sm text-slate-600">{feature.text}</p>
               </article>
-            </RevealOnScroll>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -515,14 +558,14 @@ export default function LandingPage() {
       {/* 5. ALUR KERJA (4 Langkah) */}
       <section id="alur" ref={flowRef} className="bg-slate-900 py-20 text-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <RevealOnScroll className="mb-12 text-center">
+          <Reveal className="mb-12 text-center">
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-indigo-300">
               Alur Kerja
             </p>
             <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
               Empat Langkah Menuju Roadmap Karier
             </h2>
-          </RevealOnScroll>
+          </Reveal>
 
           <div className="relative grid gap-6 md:grid-cols-4">
             <div
@@ -566,7 +609,7 @@ export default function LandingPage() {
 
       {/* 6. ROADMAP / REKOMENDASI INTERAKTIF */}
       <section id="roadmap" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <RevealOnScroll>
+        <Reveal>
           <div className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-soft sm:p-10">
             <div className="grid items-center gap-8 lg:grid-cols-[1fr_1fr]">
               <div>
@@ -624,12 +667,12 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
-        </RevealOnScroll>
+        </Reveal>
       </section>
 
       {/* 7. CTA PENUTUP */}
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-        <RevealOnScroll>
+        <Reveal>
           <div className="rounded-[32px] bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 px-6 py-12 text-center text-white shadow-soft sm:px-10">
             <h2 className="mx-auto max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">
               Siap Mengetahui Peta Skill dan Arah Kariermu?
@@ -643,7 +686,7 @@ export default function LandingPage() {
               </Link>
             </div>
           </div>
-        </RevealOnScroll>
+        </Reveal>
       </section>
 
       {/* 8. FOOTER RINGKAS */}

@@ -1,6 +1,87 @@
 @import 'tailwindcss';
 @config '../tailwind.config.js';
 
+@theme {
+  --animate-sg-fade-up: sg-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-sg-word-in: sg-word-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-sg-shimmer: sg-shimmer 4s linear infinite;
+  --animate-sg-float: sg-float 6s ease-in-out infinite;
+  --animate-sg-pulse-dot: sg-pulse-dot 2s ease-in-out infinite;
+  --animate-sg-splash-in: sg-splash-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-sg-splash-bar: sg-splash-bar 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes sg-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sg-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sg-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes sg-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes sg-pulse-dot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes sg-splash-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sg-splash-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 :root {
   --sg-primary: #4f46e5;
   --sg-primary-strong: #3730a3;
@@ -157,11 +238,16 @@ button:focus-visible {
     scroll-behavior: auto;
   }
 
+  .sg-splash-overlay {
+    display: none !important;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
