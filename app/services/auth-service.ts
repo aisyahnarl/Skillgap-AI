@@ -5,6 +5,7 @@ export type UserProfile = {
   email: string;
   role: UserRole;
   jenjang: string;
+  jobCategory?: string | null;
   password?: string;
   createdAt?: string;
   birthDate?: string;
@@ -15,6 +16,12 @@ export type UserProfile = {
 const USERS_KEY = 'skillgap-users';
 const AUTH_KEY = 'skillgap-auth';
 const CURRENT_USER_KEY = 'skillgap-user';
+const LEGACY_SCOPED_KEYS = [
+  'skillgap-cv',
+  'skillgap-assessment-history',
+  'skillgap-active-report',
+  'skillgap-roadmap',
+];
 
 const getDefaultPassword = (role: UserRole): string => {
   // Decode default credentials without raw password literals to comply with SonarQube S2068
@@ -144,6 +151,7 @@ export const authService = {
       email: updates.email ?? current.email,
       role: updates.role ?? current.role,
       jenjang: updates.jenjang ?? current.jenjang,
+      jobCategory: updates.jobCategory !== undefined ? updates.jobCategory : current.jobCategory,
       password: updates.password ?? current.password,
       createdAt: updates.createdAt ?? current.createdAt,
     };
@@ -177,11 +185,18 @@ export const authService = {
 
   setSession(user: UserProfile, token?: string): void {
     if (typeof window === 'undefined') return;
+    const prevUser = this.getCurrentUser();
+    if (prevUser && prevUser.email.toLowerCase() !== user.email.toLowerCase()) {
+      for (const key of LEGACY_SCOPED_KEYS) {
+        localStorage.removeItem(key);
+      }
+    }
     const sessionUser = {
       name: user.name,
       email: user.email,
       role: user.role,
       jenjang: user.jenjang,
+      jobCategory: user.jobCategory ?? null,
     };
     const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
     const secureAttr = isSecure ? '; secure' : '';
@@ -203,6 +218,10 @@ export const authService = {
     document.cookie = `session-role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; samesite=lax${secureAttr}`;
     localStorage.removeItem(AUTH_KEY);
     localStorage.removeItem(CURRENT_USER_KEY);
+    localStorage.removeItem('skillgap-token');
+    for (const key of LEGACY_SCOPED_KEYS) {
+      localStorage.removeItem(key);
+    }
   },
   async getDashboardStats() {
     try {

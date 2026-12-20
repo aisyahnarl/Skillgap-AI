@@ -383,6 +383,11 @@ export const assessmentService = {
     }
   },
 
+  hasActiveAssessment(): boolean {
+    if (typeof window === 'undefined') return false;
+    return Boolean(localStorage.getItem(ACTIVE_REPORT_KEY));
+  },
+
   setActiveReport(report: AssessmentReport): void {
     if (typeof window === 'undefined') return;
     localStorage.setItem(ACTIVE_REPORT_KEY, JSON.stringify(report));

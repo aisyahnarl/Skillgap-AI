@@ -12,7 +12,7 @@ export default function RegisterPage() {
     email: '',
     password: '',
     role: 'Mahasiswa' as UserRole,
-    jenjang: 'Mahasiswa',
+    jenjang: 'D4 / S1',
     birthDate: '',
   });
   const [parentalConsent, setParentalConsent] = useState(false);
@@ -194,14 +194,16 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-700">Jenjang</label>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-700">Jenjang Pendidikan</label>
                   <select
                     value={form.jenjang}
                     onChange={(event) => setForm({ ...form, jenjang: event.target.value })}
                     className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:bg-white font-medium"
                   >
-                    <option value="Mahasiswa">Mahasiswa</option>
-                    <option value="Pelajar SMA-SMK Sederajat">Pelajar SMA-SMK Sederajat</option>
+                    <option value="SMA / SMK Sederajat">SMA / SMK Sederajat</option>
+                    <option value="D3 / Diploma">D3 / Diploma</option>
+                    <option value="D4 / S1">D4 / S1</option>
+                    <option value="S2 / Magister">S2 / Magister</option>
                     <option value="Dosen Pembimbing">Dosen Pembimbing</option>
                     <option value="Guru BK">Guru BK</option>
                   </select>

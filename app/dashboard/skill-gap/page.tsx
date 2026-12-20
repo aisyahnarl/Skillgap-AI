@@ -4,22 +4,49 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { assessmentService, defaultStudentReport, type AssessmentReport } from '../../services/assessment-service';
 import { authService, type UserRole } from '../../services/auth-service';
-import { MetricCard, DashboardCard, SkillGapChart } from '../../components/ui';
+import { MetricCard, DashboardCard, SkillGapChart, EmptyState } from '../../components/ui';
 
 export default function SkillGapPage() {
   const [report, setReport] = useState<AssessmentReport>(defaultStudentReport);
+  const [hasAssessment, setHasAssessment] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [userRole, setUserRole] = useState<UserRole>('Mahasiswa');
 
   useEffect(() => {
-    const active = assessmentService.getActiveReport();
-    if (active) setReport(active);
-    
+    const hasActive = assessmentService.hasActiveAssessment();
+    setHasAssessment(hasActive);
+    if (hasActive) {
+      const active = assessmentService.getActiveReport();
+      if (active) setReport(active);
+    }
+
     const user = authService.getCurrentUser();
     if (user?.role) setUserRole(user.role);
   }, []);
 
   const isPelajar = userRole === 'Pelajar';
+
+  if (!hasAssessment) {
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-4">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-600 hover:text-indigo-700"
+          >
+            ← Kembali ke Dashboard
+          </Link>
+        </div>
+        <EmptyState
+          icon="📊"
+          title="Belum Ada Hasil Asesmen"
+          description="Selesaikan asesmen mandiri terlebih dahulu untuk melihat peta kesenjangan skill dan rekomendasi karier Anda."
+          actionLabel="Mulai Asesmen Mandiri"
+          actionHref="/assessment"
+        />
+      </main>
+    );
+  }
 
   // Tambahkan pelindung (report?.skillAnalysis || []) agar tidak crash saat data kosong
   const categories = useMemo(() => {

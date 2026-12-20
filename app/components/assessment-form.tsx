@@ -261,7 +261,8 @@ export default function AssessmentForm() {
       }));
     }
 
-    const savedCv = localStorage.getItem('skillgap-cv');
+    const cvKey = user?.email ? `skillgap-cv:${user.email.toLowerCase()}` : null;
+    const savedCv = cvKey ? localStorage.getItem(cvKey) : null;
     if (savedCv) {
       try {
         const parsed = JSON.parse(savedCv);
@@ -372,7 +373,9 @@ export default function AssessmentForm() {
       });
 
     localStorage.setItem(
-      'skillgap-cv',
+      authService.getCurrentUser()?.email
+        ? `skillgap-cv:${authService.getCurrentUser()!.email.toLowerCase()}`
+        : 'skillgap-cv-anon',
       JSON.stringify({
         name: fileName,
         size: file.size,

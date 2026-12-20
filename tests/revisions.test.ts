@@ -24,6 +24,7 @@ import { POST as apiRegister } from '../app/api/register/route';
 import { POST as getRecommendations } from '../app/api/recommendations/route';
 import { POST as apiEmail } from '../app/api/notifications/email/route';
 import { GET as apiDashboard } from '../app/api/dashboard/route';
+import { GET as apiProfile, PATCH as patchProfile } from '../app/api/profile/route';
 
 describe('Item 1: Keamanan JWT & Middleware RBAC', () => {
   it('validates JWT_SECRET in production and development', () => {
@@ -432,6 +433,7 @@ describe('Item 6: Database Storage & API Endpoints Integration', () => {
         querySpy.mockRejectedValueOnce(new Error('Init timeout'));
         expect(await dbModule.ensureUsersTable()).toBe(false);
 
+        querySpy.mockResolvedValueOnce({ rows: [], rowCount: 0 } as any);
         querySpy.mockResolvedValueOnce({ rows: [], rowCount: 0 } as any);
         expect(await dbModule.ensureUsersTable()).toBe(true);
         // Cached second call returns true without querying again
@@ -926,5 +928,48 @@ describe('Item 6: Database Storage & API Endpoints Integration', () => {
     const data = await res.json();
     expect(data.status).toBe('success');
     expect(data.stats.total_courses).toBe(5);
+  });
+
+  it('handles /api/profile GET and PATCH with user isolation and nullable jobCategory', async () => {
+    const unauthRes = await apiProfile(new Request('http://localhost:3000/api/profile'));
+    expect(unauthRes.status).toBe(401);
+
+    const token = await signJWT({
+      id: 99,
+      email: 'baru@skillgap.ai',
+      name: 'User Baru',
+      role: 'Mahasiswa',
+      jenjang: 'D4 / S1',
+    });
+
+    const getRes = await apiProfile(
+      new Request('http://localhost:3000/api/profile', {
+        headers: { authorization: `Bearer ${token}` },
+      })
+    );
+    expect(getRes.status).toBe(200);
+    const getData = await getRes.json();
+    expect(getData.success).toBe(true);
+    expect(getData.cv).toBeNull();
+    expect(getData.profile.jobCategory).toBeNull();
+
+    const patchRes = await patchProfile(
+      new Request('http://localhost:3000/api/profile', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: 'User Baru Update',
+          jenjang: 'D4 / S1',
+          jobCategory: 'Frontend Developer',
+        }),
+      })
+    );
+    expect(patchRes.status).toBe(200);
+    const patchData = await patchRes.json();
+    expect(patchData.success).toBe(true);
+    expect(patchData.profile.jobCategory).toBe('Frontend Developer');
   });
 });

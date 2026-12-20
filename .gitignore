@@ -41,3 +41,7 @@ __pycache__/
 /public/uploads/
 
 
+
+skillgap_mobile/android/key.properties
+*.jks
+*.keystore

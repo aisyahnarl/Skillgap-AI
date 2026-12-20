@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'Mahasiswa', -- Admin, Mahasiswa, Pelajar, Dosen, Guru BK
     jenjang VARCHAR(100) NOT NULL DEFAULT 'Mahasiswa',
+    job_category VARCHAR(150), -- Nullable, pilihan bidang/pekerjaan IT tanpa default
     birth_date DATE,
     age INT,
     parental_consent BOOLEAN DEFAULT FALSE,

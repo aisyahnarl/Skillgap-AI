@@ -10,3 +10,5 @@ export * from './confirm-dialog';
 export * from './toast';
 export * from './empty-state';
 export * from './loading-state';
+export * from './error-state';
+export * from './section-header';

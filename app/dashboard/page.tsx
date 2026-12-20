@@ -42,9 +42,10 @@ export default function DashboardPage() {
     setReport(activeReport);
     setAssessmentLabel(`Assessment: ${activeReport.primarySkill}`);
 
-    // 3. Load CV
+    // 3. Load CV milik user yang sedang login
     try {
-      const cv = localStorage.getItem('skillgap-cv');
+      const cvKey = currentUser?.email ? `skillgap-cv:${currentUser.email.toLowerCase()}` : null;
+      const cv = cvKey ? localStorage.getItem(cvKey) : null;
       if (cv) {
         const parsed = JSON.parse(cv);
         if (parsed.name) setCvName(parsed.name);
@@ -131,11 +132,12 @@ export default function DashboardPage() {
         <header className="mb-8 rounded-[32px] border border-slate-200 bg-white p-6 shadow-soft">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-4">
-              <img
-                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=500&q=80"
-                alt="Profile"
-                className="h-16 w-16 rounded-full object-cover"
-              />
+              <div
+                aria-hidden="true"
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 text-2xl font-black text-white shadow-soft"
+              >
+                {(user.name || 'U').trim().charAt(0).toUpperCase()}
+              </div>
               <div>
                 <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">
                   Dashboard Pengguna • Halo, {user.name}!

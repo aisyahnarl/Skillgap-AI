@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     // 1. Pastikan tabel users siap lalu verifikasi via basis data PostgreSQL
     await ensureUsersTable();
     const dbResult = await query(
-      'SELECT id, name, email, password, role, jenjang FROM users WHERE LOWER(email) = $1',
+      'SELECT id, name, email, password, role, jenjang, job_category FROM users WHERE LOWER(email) = $1',
       [normalizedEmail]
     );
 
@@ -41,6 +41,7 @@ export async function POST(request: Request) {
           email: row.email,
           role: row.role,
           jenjang: row.jenjang,
+          jobCategory: row.job_category ?? null,
         };
       }
     }
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
         email: authenticatedUser.email,
         role: authenticatedUser.role,
         jenjang: authenticatedUser.jenjang,
+        jobCategory: authenticatedUser.jobCategory ?? null,
       },
     });
 

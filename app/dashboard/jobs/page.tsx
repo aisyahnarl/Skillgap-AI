@@ -63,7 +63,8 @@ function JobsPageContent() {
     }
 
     try {
-      const cv = localStorage.getItem('skillgap-cv');
+      const cvKey = currentUser?.email ? `skillgap-cv:${currentUser.email.toLowerCase()}` : null;
+      const cv = cvKey ? localStorage.getItem(cvKey) : null;
       if (cv) {
         const parsed = JSON.parse(cv);
         if (parsed.name) setCvName(parsed.name);

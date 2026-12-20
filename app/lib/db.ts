@@ -12,12 +12,17 @@ const CREATE_USERS_TABLE_SQL = `
     password VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'Mahasiswa',
     jenjang VARCHAR(100) NOT NULL DEFAULT 'Mahasiswa',
+    job_category VARCHAR(150),
     birth_date DATE,
     age INT,
     parental_consent BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
   )
+`;
+
+const ALTER_USERS_JOB_CATEGORY_SQL = `
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS job_category VARCHAR(150)
 `;
 
 export function getDbConnectionString(): string | null {
@@ -100,6 +105,7 @@ export async function ensureUsersTable(): Promise<boolean> {
 
   try {
     await dbPool.query(CREATE_USERS_TABLE_SQL);
+    await dbPool.query(ALTER_USERS_JOB_CATEGORY_SQL);
     usersTableReady = true;
     isConnected = true;
     return true;
