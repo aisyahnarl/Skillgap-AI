@@ -3,19 +3,44 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-interface StatItem {
-  target: number;
-  decimals?: number;
-  suffix: string;
-  label: string;
-}
-
-const STATS: StatItem[] = [
-  { target: 12.4, decimals: 1, suffix: 'K', label: 'Pengguna aktif' },
-  { target: 3.2, decimals: 1, suffix: 'K', label: 'Assessment berjalan' },
-  { target: 87, decimals: 0, suffix: '%', label: 'Tingkat kecocokan' },
-  { target: 1.8, decimals: 1, suffix: 'K', label: 'Roadmap selesai' },
-];
+const HERO_NODES = [
+  {
+    id: 'skill',
+    label: 'Pemetaan Skill',
+    badge: 'Analisis Gap',
+    description: 'Bandingkan kompetensi Anda dengan standar industri digital.',
+    metric: 'Cosine + AI',
+    cx: 95,
+    cy: 75,
+  },
+  {
+    id: 'cv',
+    label: 'Ekstraksi CV',
+    badge: 'Multimodal PDF',
+    description: 'Kenali keahlian dan pengalaman kerja otomatis dari dokumen.',
+    metric: 'PDF & DOCX',
+    cx: 325,
+    cy: 75,
+  },
+  {
+    id: 'roadmap',
+    label: 'Roadmap Belajar',
+    badge: 'Tahap Terstruktur',
+    description: 'Susun langkah belajar mingguan yang terukur dan bertahap.',
+    metric: '4 Fase Aktif',
+    cx: 95,
+    cy: 235,
+  },
+  {
+    id: 'minat',
+    label: 'Minat & Bakat',
+    badge: 'Adaptif Jenjang',
+    description: 'Sesuaikan rekomendasi studi dan karier untuk pelajar maupun mahasiswa.',
+    metric: '4 Peran',
+    cx: 325,
+    cy: 235,
+  },
+] as const;
 
 const FEATURES = [
   {
@@ -192,63 +217,17 @@ function RevealOnScroll({
   );
 }
 
-function AnimatedCounter({
-  target,
-  decimals = 0,
-  suffix = '',
-  active,
-}: {
-  target: number;
-  decimals?: number;
-  suffix?: string;
-  active: boolean;
-}) {
-  const [value, setValue] = useState(0);
-  const reducedMotion = usePrefersReducedMotion();
-
-  useEffect(() => {
-    if (!active) return;
-    if (reducedMotion) {
-      setValue(target);
-      return;
-    }
-
-    let rafId = 0;
-    const duration = 900;
-    const start = performance.now();
-
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(target * eased);
-      if (progress < 1) {
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [active, target, reducedMotion]);
-
-  return (
-    <>
-      {value.toFixed(decimals)}
-      {suffix}
-    </>
-  );
-}
-
 export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [heroScore, setHeroScore] = useState(0);
-  const [statsVisible, setStatsVisible] = useState(false);
+  const [activeNodeId, setActiveNodeId] = useState<(typeof HERO_NODES)[number]['id']>('skill');
   const [flowStep, setFlowStep] = useState(0);
   const [activeTab, setActiveTab] = useState(ROADMAP_TABS[0]!);
 
-  const statsRef = useRef<HTMLDivElement | null>(null);
   const flowRef = useRef<HTMLDivElement | null>(null);
   const reducedMotion = usePrefersReducedMotion();
+
+  const activeNode = HERO_NODES.find((n) => n.id === activeNodeId) ?? HERO_NODES[0];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -256,43 +235,6 @@ export default function LandingPage() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setHeroScore(87);
-      return;
-    }
-    let rafId = 0;
-    const duration = 1000;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setHeroScore(Math.round(87 * eased));
-      if (p < 1) rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [reducedMotion]);
-
-  useEffect(() => {
-    const el = statsRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined' || reducedMotion) {
-      setStatsVisible(true);
-      return;
-    }
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setStatsVisible(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.25 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [reducedMotion]);
 
   useEffect(() => {
     const el = flowRef.current;
@@ -316,10 +258,6 @@ export default function LandingPage() {
     obs.observe(el);
     return () => obs.disconnect();
   }, [reducedMotion]);
-
-  const ringRadius = 42;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - heroScore / 100);
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#f5f7ff_0%,_#edf4ff_35%,_#f8fafc_100%)] text-slate-800">
@@ -461,130 +399,143 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Mockup UI Kartu Profil & Skor Kecocokan */}
+          {/* Ilustrasi Ekosistem Interaktif SkillGap.AI */}
           <div className="relative">
             <div className="absolute -left-8 top-6 h-40 w-40 rounded-full bg-indigo-200/60 blur-3xl" aria-hidden="true" />
             <div className="absolute -right-6 bottom-6 h-44 w-44 rounded-full bg-sky-200/70 blur-3xl" aria-hidden="true" />
 
-            <div className="relative rounded-[32px] border border-slate-200 bg-white p-6 shadow-soft sm:p-7">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 text-base font-black text-white">
-                    N
-                  </div>
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                      Ringkasan Profil
-                    </p>
-                    <p className="text-base font-black text-slate-900">Nadia A. • Data Science</p>
-                  </div>
-                </div>
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                  Mahasiswa
-                </span>
-              </div>
+            <div className="relative rounded-[32px] border border-slate-200 bg-white p-5 shadow-soft sm:p-6">
+              <div className="relative overflow-hidden rounded-[24px] border border-slate-100 bg-[radial-gradient(circle_at_center,_#eef2ff_0%,_#f8fafc_70%)] p-4">
+                <svg
+                  viewBox="0 0 420 310"
+                  className="h-auto w-full"
+                  role="img"
+                  aria-label="Ilustrasi interaktif sistem pemetaan kompetensi SkillGap.AI"
+                >
+                  <defs>
+                    <linearGradient id="hubGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#4f46e5" />
+                      <stop offset="100%" stopColor="#0ea5e9" />
+                    </linearGradient>
+                  </defs>
 
-              <div className="mt-5 grid items-center gap-5 sm:grid-cols-[auto_1fr]">
-                <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
-                  <svg className="h-28 w-28 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="#e2e8f0"
-                      strokeWidth="10"
-                    />
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="url(#heroRingGrad)"
-                      strokeWidth="10"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                      className="transition-all duration-200"
-                    />
-                    <defs>
-                      <linearGradient id="heroRingGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#4f46e5" />
-                        <stop offset="100%" stopColor="#0ea5e9" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <div className="absolute text-center">
-                    <p className="text-2xl font-black text-slate-900">{heroScore}%</p>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Cocok
-                    </p>
-                  </div>
-                </div>
+                  <circle cx="210" cy="155" r="96" fill="none" stroke="#c7d2fe" strokeDasharray="5 5" strokeWidth="1.5" />
+                  <circle cx="210" cy="155" r="134" fill="none" stroke="#e2e8f0" strokeWidth="1" />
 
-                <div className="space-y-3">
-                  {[
-                    { label: 'Python & Analisis Data', pct: 86, color: 'bg-indigo-600' },
-                    { label: 'SQL & Basis Data', pct: 68, color: 'bg-sky-500' },
-                    { label: 'Visualisasi Insight', pct: 74, color: 'bg-emerald-500' },
-                  ].map((bar) => (
-                    <div key={bar.label}>
-                      <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-700">
-                        <span>{bar.label}</span>
-                        <span>{bar.pct}%</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className={`h-full rounded-full ${bar.color} transition-all duration-500`}
-                          style={{ width: `${bar.pct}%` }}
+                  {HERO_NODES.map((node) => {
+                    const isSelected = node.id === activeNodeId;
+                    return (
+                      <line
+                        key={`line-${node.id}`}
+                        x1="210"
+                        y1="155"
+                        x2={node.cx}
+                        y2={node.cy}
+                        stroke={isSelected ? '#4f46e5' : '#cbd5e1'}
+                        strokeWidth={isSelected ? 3 : 1.5}
+                        strokeDasharray={isSelected ? undefined : '4 4'}
+                        className="transition-all duration-200"
+                      />
+                    );
+                  })}
+
+                  <g>
+                    <circle cx="210" cy="155" r="40" fill="url(#hubGrad)" />
+                    <text
+                      x="210"
+                      y="153"
+                      textAnchor="middle"
+                      fill="#ffffff"
+                      fontSize="24"
+                      fontWeight="900"
+                    >
+                      S
+                    </text>
+                    <text
+                      x="210"
+                      y="171"
+                      textAnchor="middle"
+                      fill="#e0e7ff"
+                      fontSize="9"
+                      fontWeight="700"
+                    >
+                      AI ENGINE
+                    </text>
+                  </g>
+
+                  {HERO_NODES.map((node) => {
+                    const isSelected = node.id === activeNodeId;
+                    return (
+                      <g
+                        key={node.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={node.label}
+                        onClick={() => setActiveNodeId(node.id)}
+                        onMouseEnter={() => setActiveNodeId(node.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setActiveNodeId(node.id);
+                          }
+                        }}
+                        className="cursor-pointer outline-none"
+                      >
+                        <rect
+                          x={node.cx - 64}
+                          y={node.cy - 26}
+                          width="128"
+                          height="52"
+                          rx="16"
+                          fill={isSelected ? '#4f46e5' : '#ffffff'}
+                          stroke={isSelected ? '#4338ca' : '#e2e8f0'}
+                          strokeWidth="1.5"
+                          className="transition-all duration-200"
                         />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                        <text
+                          x={node.cx}
+                          y={node.cy - 3}
+                          textAnchor="middle"
+                          fill={isSelected ? '#ffffff' : '#0f172a'}
+                          fontSize="11.5"
+                          fontWeight="800"
+                        >
+                          {node.label}
+                        </text>
+                        <text
+                          x={node.cx}
+                          y={node.cy + 14}
+                          textAnchor="middle"
+                          fill={isSelected ? '#e0e7ff' : '#64748b'}
+                          fontSize="9.5"
+                          fontWeight="600"
+                        >
+                          {node.metric}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
-                <div className="rounded-2xl bg-indigo-50/80 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
-                    Prioritas Utama
+              <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                    {activeNode.badge}
                   </p>
-                  <p className="mt-1 text-sm font-black text-slate-900">SQL & Statistik</p>
+                  <p className="mt-0.5 text-sm font-black text-slate-900">{activeNode.label}</p>
+                  <p className="mt-0.5 text-xs text-slate-600">{activeNode.description}</p>
                 </div>
-                <div className="rounded-2xl bg-sky-50/80 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
-                    Roadmap Aktif
-                  </p>
-                  <p className="mt-1 text-sm font-black text-slate-900">4 Tahap Terstruktur</p>
-                </div>
+                <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-indigo-700 shadow-2xs">
+                  {activeNode.metric}
+                </span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. STATISTIK */}
-      <section ref={statsRef} className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {STATS.map((stat, idx) => (
-            <RevealOnScroll key={stat.label} delayMs={idx * 60}>
-              <article className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-soft transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
-                <p className="text-3xl font-black tracking-tight text-slate-900">
-                  <AnimatedCounter
-                    target={stat.target}
-                    decimals={stat.decimals}
-                    suffix={stat.suffix}
-                    active={statsVisible}
-                  />
-                </p>
-                <p className="mt-1.5 text-sm font-medium text-slate-600">{stat.label}</p>
-              </article>
-            </RevealOnScroll>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. FITUR (Grid 3x2) */}
+      {/* 3. FITUR (Grid 3x2) */}
       <section id="fitur" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <RevealOnScroll className="mb-12 text-center">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-indigo-600">
