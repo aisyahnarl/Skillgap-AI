@@ -200,12 +200,13 @@ export const authService = {
     };
     const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
     const secureAttr = isSecure ? '; secure' : '';
-    const cookieToken = token || 'valid';
-    document.cookie = `session=${encodeURIComponent(cookieToken)}; path=/; max-age=604800; samesite=lax${secureAttr}`;
-    document.cookie = `session-role=${encodeURIComponent(user.role)}; path=/; max-age=604800; samesite=lax${secureAttr}`;
-    if (token) {
-      localStorage.setItem('skillgap-token', token);
+    const existingToken = localStorage.getItem('skillgap-token');
+    const effectiveToken = token || (existingToken && existingToken !== 'valid' ? existingToken : undefined);
+    if (effectiveToken) {
+      localStorage.setItem('skillgap-token', effectiveToken);
+      document.cookie = `session=${encodeURIComponent(effectiveToken)}; path=/; max-age=604800; samesite=lax${secureAttr}`;
     }
+    document.cookie = `session-role=${encodeURIComponent(user.role)}; path=/; max-age=604800; samesite=lax${secureAttr}`;
     localStorage.setItem(AUTH_KEY, JSON.stringify(sessionUser));
     localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
   },

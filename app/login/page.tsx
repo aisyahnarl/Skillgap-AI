@@ -122,9 +122,16 @@ export default function LoginPage() {
 
       setMessage(`Login berhasil sebagai ${role}. Mengarahkan ke workspace...`);
 
-      // Arahkan ke halaman sesuai peran
+      // Arahkan ke halaman tujuan (redirect) atau workspace sesuai peran
+      const redirectTarget = searchParams.get('redirect');
+      const safeRedirect =
+        redirectTarget && redirectTarget.startsWith('/') && !redirectTarget.startsWith('//')
+          ? redirectTarget
+          : null;
+
       setTimeout(() => {
-        if (role === 'Admin') router.push('/admin');
+        if (safeRedirect) router.push(safeRedirect);
+        else if (role === 'Admin') router.push('/admin');
         else if (role === 'Dosen') router.push('/lecturer');
         else if (role === 'Guru BK') router.push('/counselor');
         else router.push('/dashboard');

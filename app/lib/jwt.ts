@@ -33,7 +33,7 @@ export function getJwtSecret(customSecret?: string, enforceInProduction = false)
     ) {
       throw new Error('FATAL: JWT_SECRET environment variable is required in production.');
     }
-    return process.env.VERCEL_GIT_COMMIT_SHA || 'skillgap-jwt-production-fallback-key-32-chars-long';
+    return 'skillgap-jwt-production-fallback-key-32-chars-long';
   }
   return secret;
 }
